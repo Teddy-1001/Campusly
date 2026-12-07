@@ -1,0 +1,106 @@
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    university VARCHAR(150) NOT NULL,
+    course VARCHAR(200) NOT NULL,
+    year_of_study VARCHAR(30) NOT NULL,
+    role VARCHAR(30) NOT NULL DEFAULT 'student',
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE events (
+    id SERIAL PRIMARY KEY,
+
+    title VARCHAR(200) NOT NULL,
+    description TEXT NOT NULL,
+
+    category VARCHAR(100) NOT NULL,
+
+    poster_url TEXT,
+
+    event_date TIMESTAMP NOT NULL,
+
+    venue VARCHAR(200) NOT NULL,
+
+    organizer_name VARCHAR(150) NOT NULL,
+
+    organizer_contact VARCHAR(30),
+
+    registration_link TEXT,
+
+    entry_fee DECIMAL(10, 2) DEFAULT 0,
+
+    university VARCHAR(150) NOT NULL,
+
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+
+    status VARCHAR(20) DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_events_date ON events(event_date);
+
+CREATE INDEX idx_events_category ON events(category);
+
+CREATE INDEX idx_events_status ON events(status);
+
+CREATE TABLE notes (
+    id SERIAL PRIMARY KEY,
+
+    title VARCHAR(200) NOT NULL,
+    description TEXT,
+
+    course VARCHAR(200) NOT NULL,
+    academic_year VARCHAR(50) NOT NULL,
+    semester VARCHAR(50) NOT NULL,
+    unit_name VARCHAR(200) NOT NULL,
+
+    note_type VARCHAR(30) NOT NULL
+        CHECK (note_type IN ('digital', 'handwritten')),
+
+    file_name VARCHAR(255) NOT NULL,
+    file_url TEXT NOT NULL,
+    public_id TEXT NOT NULL UNIQUE,
+
+    file_size BIGINT NOT NULL,
+    page_count INTEGER DEFAULT 1,
+
+    visibility VARCHAR(20) NOT NULL DEFAULT 'private'
+        CHECK (visibility IN ('private', 'campus')),
+
+    status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected')),
+
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_notes_creator ON notes(created_by);
+CREATE INDEX idx_notes_unit ON notes(unit_name);
+CREATE INDEX idx_notes_year ON notes(academic_year);
+CREATE INDEX idx_notes_status ON notes(status);
+CREATE INDEX idx_notes_visibility ON notes(visibility);
+
+ALTER TABLE events
+ADD COLUMN status VARCHAR(30) DEFAULT 'pending',
+ADD COLUMN reviewed_by INTEGER,
+ADD COLUMN reviewed_at TIMESTAMP,
+ADD COLUMN rejection_reason TEXT;
+
+CREATE TABLE event_reviews (
+    id SERIAL PRIMARY KEY,
+    event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,
+    reviewer_id INTEGER NOT NULL,
+    action VARCHAR(30) NOT NULL,
+    comment TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
